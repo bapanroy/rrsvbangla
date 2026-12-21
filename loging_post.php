@@ -3,8 +3,9 @@ session_start();
 
 
 
-if ($_SESSION['mid']!='') {
+if (!empty($_SESSION['mid'])) {
 	header("location:home.php");
+	exit;
 }
 
 if ($_POST) {

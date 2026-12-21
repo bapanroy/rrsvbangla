@@ -1,7 +1,8 @@
 <?php
 session_start();
-if ($_SESSION['mid']!='') {
+if (!empty($_SESSION['mid'])) {
 	header("location:home.php");
+	exit;
 }
 ?>
 <!DOCTYPE html>
@@ -53,7 +54,7 @@ if ($_SESSION['mid']!='') {
 ">Thank You!</h6>
                         <div id="alert"></div>
                         <form class="pt-3">
-                            <input type="hidden" name="_token" id="_token" value="<?php echo $token; ?>">
+                            <input type="hidden" name="_token" id="_token" value="<?php echo htmlspecialchars($token ?? ''); ?>">
                             <div class="form-group">
                                 <label for="exampleInputEmail">Username</label>
                                 <div class="input-group">
