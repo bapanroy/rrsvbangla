@@ -137,11 +137,16 @@ $whereSQL = implode(" AND ", $whereConditions);
 // ";
 
 $students_sql = "
-   
-    SELECT b.*
+    SELECT b.*,
+           f.monthly_fee AS fee_monthly_fee,
+           MAX(a.admission_val) AS fee_admission_val
     FROM rrsv_scl_studen_fee AS a
     INNER JOIN rrsv_student_registration AS b
-        ON a.pay_id = b.id WHERE $whereSQL
+        ON a.pay_id = b.id
+    LEFT JOIN rrsv_fee AS f
+        ON f.scl_class = b.scl_class
+        AND f.scl_session = b.scl_session
+    WHERE $whereSQL
     GROUP BY b.id
     ORDER BY b.scl_class ASC,
     CAST(b.scl_roll_no AS UNSIGNED) ASC,
@@ -171,12 +176,11 @@ if (!empty($safe_from) && !empty($safe_to)) {
     }
 }
 
-// All payments in this session/year (to calculate exact advance and dues)
-$sess_filter = ($scl_session !== 'All' && !empty($scl_session)) ? "AND scl_session = '$safe_sess'" : "";
+// All payments tied to each student registration (pay_id is unique per student+session)
+// Note: Do not filter by rrsv_scl_studen_fee.scl_session because some receipts (e.g. Nov/Dec) store empty scl_session
 $pq_all = mysqli_query($con, "
     SELECT pay_id, SUM(payment_recive) as total_paid, MAX(scl_date) as last_date, COUNT(*) as tx_count
     FROM rrsv_scl_studen_fee
-    WHERE 1=1 $sess_filter
     GROUP BY pay_id
 ");
 if ($pq_all) {
@@ -252,9 +256,19 @@ if ($students_result) {
         $readmFee = !$isNew ? (floatval($row['re_admission_fee_val']) > 0 ? floatval($row['re_admission_fee_val']) : floatval($row['admission_fee_val'])) : 0;
 
         // Tuition Fee (Point 1 & 2: Variable tuition fees)
-        $monthlyFee = (floatval($row['monthly_fee'])>0)?floatval($row['monthly_fee']):floatval($row['totalmonthly_fee_val']);
-        // $monthlyFee = (floatval($row['monthly_fee']) > 0)? floatval($row['monthly_fee']) : (floatval($row['totalmonthly_fee_val']) > 0? floatval($row['totalmonthly_fee_val']): 0);
-       // print_r($monthlyFee);
+        // Prefer student's monthly_fee, then rrsv_fee.monthly_fee; totalmonthly_fee_val is yearly so divide by 12 if used as last resort
+        $regMonthlyFee = floatval($row['monthly_fee']);
+        $tblMonthlyFee = floatval($row['fee_monthly_fee'] ?? 0);
+        $totMonthlyVal = floatval($row['totalmonthly_fee_val']);
+        if ($regMonthlyFee > 0) {
+            $monthlyFee = $regMonthlyFee;
+        } elseif ($tblMonthlyFee > 0) {
+            $monthlyFee = $tblMonthlyFee;
+        } elseif ($totMonthlyVal > 0) {
+            $monthlyFee = $totMonthlyVal / 12;
+        } else {
+            $monthlyFee = 0;
+        }
         $fullYearTuition = $monthlyFee * 12;
 
         // Car Cost (Point 2: Variable as per KM)
@@ -267,7 +281,7 @@ if ($students_result) {
         $uniform   = floatval($row['uniformval']);
         $shoes     = floatval($row['shoessockesval']);
         $winter    = floatval($row['sweaterslaxcap_val']);
-        $admForm   = floatval($row['admissionval']);
+        $admForm   = (floatval($row['admissionval']) > 0) ? floatval($row['admissionval']) : floatval($row['fee_admission_val'] ?? 0);
         $bag       = floatval($row['bagval']);
         $icard     = floatval($row['icardval']);
         $diary     = floatval($row['diaryval']);
