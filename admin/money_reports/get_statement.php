@@ -17,7 +17,13 @@ if ($student_id <= 0) {
 $st_q = mysqli_query($con, "
     SELECT b.*,
            f.monthly_fee AS fee_monthly_fee,
-           MAX(a.admission_val) AS fee_admission_val
+           MAX(a.admission_val) AS fee_admission_val,
+           MIN(CASE
+               WHEN (a.admission_fee_val > 0 OR a.re_admission_fee_val > 0)
+                    AND a.scl_month IN ('January','February','March','April','May','June','July','August','September','October','November','December')
+               THEN FIELD(a.scl_month,'January','February','March','April','May','June','July','August','September','October','November','December')
+               ELSE NULL
+           END) AS adm_fee_month
     FROM rrsv_scl_studen_fee AS a
     INNER JOIN rrsv_student_registration AS b
         ON a.pay_id = b.id
@@ -64,11 +70,32 @@ if ($regMonthlyFee > 0) {
 } else {
     $monthlyFee = 0;
 }
-$yearlyTuition = $monthlyFee * 12;
+// Calculate tuition/car start month based on admission date vs session year
+$sessionYear = intval($student['scl_session']);
+$admDateStr  = trim($student['scl_date'] ?? '');
+$startMonth  = 1;
+if (!empty($admDateStr) && $admDateStr !== '0000-00-00' && $sessionYear > 0) {
+    $admTs = strtotime($admDateStr);
+    if ($admTs !== false) {
+        $admYear = intval(date('Y', $admTs));
+        if ($admYear < $sessionYear) {
+            $startMonth = 1;
+        } elseif ($admYear === $sessionYear) {
+            $admMonth = intval(date('n', $admTs));
+            $admFeeMonth = intval($student['adm_fee_month'] ?? 0);
+            $startMonth = ($admFeeMonth >= $admMonth && $admFeeMonth <= 12) ? $admFeeMonth : $admMonth;
+        } else {
+            $startMonth = 12;
+        }
+    }
+}
+$totalBillableMonths = max(0, 12 - $startMonth + 1);
+
+$yearlyTuition = $monthlyFee * $totalBillableMonths;
 $carRate =  floatval($student['carfee'] ?? 0);
 $hasCar = ( $carRate > 0);
 $carCost = $hasCar ? $carRate : 0;
-$yearlyCar = $hasCar ? ($carCost * 12) : 0;
+$yearlyCar = $hasCar ? ($carCost * $totalBillableMonths) : 0;
 
 $uniform = floatval($student['uniformval']);
 $shoes = floatval($student['shoessockesval']);
@@ -152,7 +179,8 @@ while ($p = mysqli_fetch_assoc($pay_q)) {
 
 // Current month calculation
 $currentMonthNum = intval(date('n'));
-$expectedUpToNow = ($isNew ? $admFee : $readmFee) + $totalItems + ($currentMonthNum * $monthlyFee) + ($currentMonthNum * $carCost);
+$elapsedMonths = ($currentMonthNum >= $startMonth) ? ($currentMonthNum - $startMonth + 1) : 0;
+$expectedUpToNow = ($isNew ? $admFee : $readmFee) + $totalItems + ($elapsedMonths * $monthlyFee) + ($elapsedMonths * $carCost);
 
 $currentDue = max(0, $expectedUpToNow - $totalPaid);
 $advanceAmount = max(0, $totalPaid - $expectedUpToNow);
@@ -190,6 +218,8 @@ echo json_encode([
         'type' => $isNew ? 'New Admission' : 'Re-Admission',
         'has_car' => $hasCar ? 'Yes' : 'No',
         'monthly_fee' => $monthlyFee,
+        'start_month' => $startMonth,
+        'billable_months' => $totalBillableMonths,
         'car_cost' => $carCost,
         'full_year_gross' => $fullYearGross,
         'total_paid' => $totalPaid,

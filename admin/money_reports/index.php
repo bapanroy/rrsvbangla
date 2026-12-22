@@ -139,7 +139,13 @@ $whereSQL = implode(" AND ", $whereConditions);
 $students_sql = "
     SELECT b.*,
            f.monthly_fee AS fee_monthly_fee,
-           MAX(a.admission_val) AS fee_admission_val
+           MAX(a.admission_val) AS fee_admission_val,
+           MIN(CASE
+               WHEN (a.admission_fee_val > 0 OR a.re_admission_fee_val > 0)
+                    AND a.scl_month IN ('January','February','March','April','May','June','July','August','September','October','November','December')
+               THEN FIELD(a.scl_month,'January','February','March','April','May','June','July','August','September','October','November','December')
+               ELSE NULL
+           END) AS adm_fee_month
     FROM rrsv_scl_studen_fee AS a
     INNER JOIN rrsv_student_registration AS b
         ON a.pay_id = b.id
@@ -269,13 +275,37 @@ if ($students_result) {
         } else {
             $monthlyFee = 0;
         }
-        $fullYearTuition = $monthlyFee * 12;
+        // Calculate tuition/car start month based on admission date vs session year
+        // - If admitted before the session year (e.g. 2026 for session 2027) -> calculate from January (12 months)
+        // - If admitted during the session year -> start from admission month (or admission receipt month if later, e.g. Mar 30 -> Apr)
+        $sessionYear = intval($row['scl_session']);
+        $admDateStr  = trim($row['scl_date'] ?? '');
+        $startMonth  = 1;
+        if (!empty($admDateStr) && $admDateStr !== '0000-00-00' && $sessionYear > 0) {
+            $admTs = strtotime($admDateStr);
+            if ($admTs !== false) {
+                $admYear = intval(date('Y', $admTs));
+                if ($admYear < $sessionYear) {
+                    $startMonth = 1;
+                } elseif ($admYear === $sessionYear) {
+                    $admMonth = intval(date('n', $admTs));
+                    $admFeeMonth = intval($row['adm_fee_month'] ?? 0);
+                    $startMonth = ($admFeeMonth >= $admMonth && $admFeeMonth <= 12) ? $admFeeMonth : $admMonth;
+                } else {
+                    $startMonth = 12;
+                }
+            }
+        }
+        $totalBillableMonths = max(0, 12 - $startMonth + 1);
+        $elapsedMonths       = ($upToMonth >= $startMonth) ? ($upToMonth - $startMonth + 1) : 0;
+
+        $fullYearTuition = $monthlyFee * $totalBillableMonths;
 
         // Car Cost (Point 2: Variable as per KM)
         $carRate = floatval($row['carfee'] ?? 0);
         $hasCar = ($carRate > 0);
         $carMonthly = $hasCar ? $carRate : 0;
-        $fullYearCar = $hasCar ? ($carMonthly * 12) : 0;
+        $fullYearCar = $hasCar ? ($carMonthly * $totalBillableMonths) : 0;
 
         // Items (Point 2: Variable Uniform, Shoes, Winter, Bag, Books, Copy, etc.)
         $uniform   = floatval($row['uniformval']);
@@ -301,8 +331,8 @@ if ($students_result) {
         $rangePaid = $payments_range[$sid] ?? 0;
 
         // Point 5: Auto-generated End of Month Due calculation
-        // Expected up to selected month:
-        $expectedUpToMonth = ($isNew ? $admFee : $readmFee) + $totalItems + ($upToMonth * $monthlyFee) + ($upToMonth * $carMonthly);
+        // Expected up to selected month (counted only from student's start month):
+        $expectedUpToMonth = ($isNew ? $admFee : $readmFee) + $totalItems + ($elapsedMonths * $monthlyFee) + ($elapsedMonths * $carMonthly);
 
         // Point 6: Advance + Due after payment
         if ($totalPaid >= $expectedUpToMonth) {
@@ -392,6 +422,8 @@ if ($students_result) {
             'admission_fee'       => $admFee,
             'readmission_fee'     => $readmFee,
             'monthly_fee'         => $monthlyFee,
+            'start_month'         => $startMonth,
+            'billable_months'     => $totalBillableMonths,
             'yearly_tuition'      => $fullYearTuition,
             'has_car'             => $hasCar,
             'car_monthly'         => $carMonthly,
@@ -1357,10 +1389,10 @@ include_once __DIR__ . '/../../include/header.php';
                                         <td class="col-item tbl-col-5"><?= ($row['admission_fee'] > 0) ? '₹' . number_format($row['admission_fee']) : '-' ?></td>
                                         <td class="col-item tbl-col-6"><?= ($row['readmission_fee'] > 0) ? '₹' . number_format($row['readmission_fee']) : '-' ?></td>
                                         <td class="col-item tbl-col-7">₹<?= number_format($row['monthly_fee']) ?></td>
-                                        <td class="col-item tbl-col-8">₹<?= number_format($row['yearly_tuition']) ?></td>
+                                        <td class="col-item tbl-col-8">₹<?= number_format($row['yearly_tuition']) ?><?php if ($row['billable_months'] < 12): ?><br><small class="text-muted" style="font-size:9px;">(<?= $row['billable_months'] ?>m · <?= substr($months[$row['start_month']], 0, 3) ?>–Dec)</small><?php endif; ?></td>
                                         <td class="col-item tbl-col-9"><?= $row['has_car'] ? '<span class="label label-warning">Yes</span>' : '<span class="label label-default">No</span>' ?></td>
                                         <td class="col-item tbl-col-10"><?= ($row['car_monthly'] > 0) ? '₹' . number_format($row['car_monthly']) : '-' ?></td>
-                                        <td class="col-item tbl-col-11"><?= ($row['yearly_car'] > 0) ? '₹' . number_format($row['yearly_car']) : '-' ?></td>
+                                        <td class="col-item tbl-col-11"><?= ($row['yearly_car'] > 0) ? '₹' . number_format($row['yearly_car']) . ($row['billable_months'] < 12 ? '<br><small class="text-muted" style="font-size:9px;">(' . $row['billable_months'] . 'm)</small>' : '') : '-' ?></td>
                                         <td class="col-item tbl-col-12"><?= ($row['uniform'] > 0) ? '₹' . number_format($row['uniform']) : '-' ?></td>
                                         <td class="col-item tbl-col-13"><?= ($row['shoes'] > 0) ? '₹' . number_format($row['shoes']) : '-' ?></td>
                                         <td class="col-item tbl-col-14"><?= ($row['winter'] > 0) ? '₹' . number_format($row['winter']) : '-' ?></td>

@@ -85,11 +85,22 @@ $whereSql = implode(' AND ', $whereConditions);
 // ";
 
 $students_sql = "
-   
-    SELECT b.*
+    SELECT b.*,
+           f.monthly_fee AS fee_monthly_fee,
+           MAX(a.admission_val) AS fee_admission_val,
+           MIN(CASE
+               WHEN (a.admission_fee_val > 0 OR a.re_admission_fee_val > 0)
+                    AND a.scl_month IN ('January','February','March','April','May','June','July','August','September','October','November','December')
+               THEN FIELD(a.scl_month,'January','February','March','April','May','June','July','August','September','October','November','December')
+               ELSE NULL
+           END) AS adm_fee_month
     FROM rrsv_scl_studen_fee AS a
     INNER JOIN rrsv_student_registration AS b
-        ON a.pay_id = b.id WHERE $whereSQL
+        ON a.pay_id = b.id
+    LEFT JOIN rrsv_fee AS f
+        ON f.scl_class = b.scl_class
+        AND f.scl_session = b.scl_session
+    WHERE $whereSQL
     GROUP BY b.id
     ORDER BY b.scl_class ASC,
     CAST(b.scl_roll_no AS UNSIGNED) ASC,
@@ -98,12 +109,9 @@ $students_sql = "
 $students_result = mysqli_query($con, $students_sql);
 
 // ---------------------- 3. PRE-FETCH PAYMENTS ---------------------- //
-$sess_filter = ($scl_session !== 'All' && !empty($scl_session)) ? "AND scl_session = '" . mysqli_real_escape_string($con, $scl_session) . "'" : "";
-
 $payments_total_q = mysqli_query($con, "
     SELECT pay_id, SUM(payment_recive) AS total_paid
     FROM rrsv_scl_studen_fee
-    WHERE 1=1 $sess_filter
     GROUP BY pay_id
 ");
 $payments_total = [];
@@ -155,19 +163,52 @@ if ($students_result) {
 
         $admFee = $isNew ? (floatval($row['admission_fee_val']) > 0 ? floatval($row['admission_fee_val']) : floatval($row['re_admission_fee_val'])) : 0;
         $readmFee = !$isNew ? (floatval($row['re_admission_fee_val']) > 0 ? floatval($row['re_admission_fee_val']) : floatval($row['admission_fee_val'])) : 0;
-         $monthlyFee = (floatval($row['monthly_fee'])>0)?floatval($row['monthly_fee']):floatval($row['monthly_fee']);
-        //   $monthlyFee = (floatval($row['monthly_fee']) > 0)? floatval($row['monthly_fee']) : (floatval($row['totalmonthly_fee_val']) > 0? floatval($row['totalmonthly_fee_val']): 0);
-        $fullYearTuition = $monthlyFee * 12;
+        $regMonthlyFee = floatval($row['monthly_fee']);
+        $tblMonthlyFee = floatval($row['fee_monthly_fee'] ?? 0);
+        $totMonthlyVal = floatval($row['totalmonthly_fee_val']);
+        if ($regMonthlyFee > 0) {
+            $monthlyFee = $regMonthlyFee;
+        } elseif ($tblMonthlyFee > 0) {
+            $monthlyFee = $tblMonthlyFee;
+        } elseif ($totMonthlyVal > 0) {
+            $monthlyFee = $totMonthlyVal / 12;
+        } else {
+            $monthlyFee = 0;
+        }
+
+        // Tuition/car start month based on admission date vs session year
+        $sessionYear = intval($row['scl_session']);
+        $admDateStr  = trim($row['scl_date'] ?? '');
+        $startMonth  = 1;
+        if (!empty($admDateStr) && $admDateStr !== '0000-00-00' && $sessionYear > 0) {
+            $admTs = strtotime($admDateStr);
+            if ($admTs !== false) {
+                $admYear = intval(date('Y', $admTs));
+                if ($admYear < $sessionYear) {
+                    $startMonth = 1;
+                } elseif ($admYear === $sessionYear) {
+                    $admMonth = intval(date('n', $admTs));
+                    $admFeeMonth = intval($row['adm_fee_month'] ?? 0);
+                    $startMonth = ($admFeeMonth >= $admMonth && $admFeeMonth <= 12) ? $admFeeMonth : $admMonth;
+                } else {
+                    $startMonth = 12;
+                }
+            }
+        }
+        $totalBillableMonths = max(0, 12 - $startMonth + 1);
+        $elapsedMonths       = ($upToMonth >= $startMonth) ? ($upToMonth - $startMonth + 1) : 0;
+
+        $fullYearTuition = $monthlyFee * $totalBillableMonths;
 
         $carRate = floatval($row['carfee'] ?? 0);
         $hasCar = ($carRate > 0);
         $carMonthly = $hasCar ? $carRate : 0;
-        $fullYearCar = $hasCar ? ($carMonthly * 12) : 0;
+        $fullYearCar = $hasCar ? ($carMonthly * $totalBillableMonths) : 0;
 
         $uniform   = floatval($row['uniformval']);
         $shoes     = floatval($row['shoessockesval']);
         $winter    = floatval($row['sweaterslaxcap_val']);
-        $admForm   = floatval($row['admissionval']);
+        $admForm   = (floatval($row['admissionval']) > 0) ? floatval($row['admissionval']) : floatval($row['fee_admission_val'] ?? 0);
         $bag       = floatval($row['bagval']);
         $icard     = floatval($row['icardval']);
         $diary     = floatval($row['diaryval']);
@@ -186,7 +227,7 @@ if ($students_result) {
             continue;
         }
 
-        $expectedUpToMonth = ($isNew ? $admFee : $readmFee) + $totalItems + ($upToMonth * $monthlyFee) + ($upToMonth * $carMonthly);
+        $expectedUpToMonth = ($isNew ? $admFee : $readmFee) + $totalItems + ($elapsedMonths * $monthlyFee) + ($elapsedMonths * $carMonthly);
         if ($totalPaid >= $expectedUpToMonth) {
             $advance = $totalPaid - $expectedUpToMonth;
             $currentDue = 0;
