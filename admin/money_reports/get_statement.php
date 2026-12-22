@@ -14,14 +14,22 @@ if ($student_id <= 0) {
 }
 
 
-$st_q = mysqli_query($con, "SELECT b.*
+$st_q = mysqli_query($con, "
+    SELECT b.*,
+           f.monthly_fee AS fee_monthly_fee,
+           MAX(a.admission_val) AS fee_admission_val
     FROM rrsv_scl_studen_fee AS a
     INNER JOIN rrsv_student_registration AS b
-        ON a.pay_id = b.id WHERE b.id= '$student_id'
+        ON a.pay_id = b.id
+    LEFT JOIN rrsv_fee AS f
+        ON f.scl_class = b.scl_class
+        AND f.scl_session = b.scl_session
+    WHERE b.id = '$student_id'
     GROUP BY b.id
     ORDER BY b.scl_class ASC,
     CAST(b.scl_roll_no AS UNSIGNED) ASC,
-    b.scl_name ASC");
+    b.scl_name ASC
+");
 // $st_q = mysqli_query($con, "SELECT * FROM rrsv_student_registration WHERE id = $student_id LIMIT 1");
 // $st_q = mysqli_query($con, "
 //     SELECT s.*, f.monthly_fee
@@ -40,11 +48,22 @@ if (!$st_q || mysqli_num_rows($st_q) === 0) {
 $student = mysqli_fetch_assoc($st_q);
 
 // Fee components
-$isNew = ($student['add_status'] === 'New Admission' || floatval($student['admission_fee_val']) > 0);
-$admFee = $isNew ? floatval($student['admission_fee_val']) : 0;
-$readmFee = !$isNew ? floatval($student['re_admission_fee_val']) : 0;
- $monthlyFee = (floatval($row['monthly_fee'])>0)?floatval($row['monthly_fee']):floatval($row['monthly_fee']);
-//   $monthlyFee = (floatval($row['monthly_fee']) > 0)? floatval($row['monthly_fee']) : (floatval($row['totalmonthly_fee_val']) > 0? floatval($row['totalmonthly_fee_val']): 0);
+$isNew = ($student['add_status'] === 'New Admission' || (floatval($student['admission_fee_val']) > 0 && $student['add_status'] !== 'Readmission'));
+$admFee = $isNew ? (floatval($student['admission_fee_val']) > 0 ? floatval($student['admission_fee_val']) : floatval($student['re_admission_fee_val'])) : 0;
+$readmFee = !$isNew ? (floatval($student['re_admission_fee_val']) > 0 ? floatval($student['re_admission_fee_val']) : floatval($student['admission_fee_val'])) : 0;
+
+$regMonthlyFee = floatval($student['monthly_fee']);
+$tblMonthlyFee = floatval($student['fee_monthly_fee'] ?? 0);
+$totMonthlyVal = floatval($student['totalmonthly_fee_val']);
+if ($regMonthlyFee > 0) {
+    $monthlyFee = $regMonthlyFee;
+} elseif ($tblMonthlyFee > 0) {
+    $monthlyFee = $tblMonthlyFee;
+} elseif ($totMonthlyVal > 0) {
+    $monthlyFee = $totMonthlyVal / 12;
+} else {
+    $monthlyFee = 0;
+}
 $yearlyTuition = $monthlyFee * 12;
 $carRate =  floatval($student['carfee'] ?? 0);
 $hasCar = ( $carRate > 0);
@@ -59,7 +78,7 @@ $books = floatval($student['bookcost']);
 $copy = floatval($student['copycost']);
 $diary = floatval($student['diaryval']);
 $icard = floatval($student['icardval']);
-$admForm = floatval($student['admissionval']);
+$admForm = (floatval($student['admissionval']) > 0) ? floatval($student['admissionval']) : floatval($student['fee_admission_val'] ?? 0);
 
 $totalItems = $uniform + $shoes + $winter + $bag + $books + $copy + $diary + $icard + $admForm;
 $fullYearGross = ($isNew ? $admFee : $readmFee) + $yearlyTuition + $yearlyCar + $totalItems;
