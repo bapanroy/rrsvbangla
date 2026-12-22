@@ -23,7 +23,9 @@
 
 //  include('left_nav.php'); 
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+  session_start();
+}
 $mid = isset($_SESSION['mid']) ? $_SESSION['mid'] : '';
 $token = isset($_SESSION['_token']) ? $_SESSION['_token'] : '';
 
