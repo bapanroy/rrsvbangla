@@ -46,8 +46,7 @@ if ($scl_session !== 'All' && !empty($scl_session)) {
 
 if ($scl_class !== 'All' && !empty($scl_class)) {
     $safe_class = mysqli_real_escape_string($con, $scl_class);
-    //$whereConditions[] = "s.scl_class = '$safe_class'";
-    $whereConditions[] = "b.scl_class = '$safe_cls'";
+    $whereConditions[] = "b.scl_class = '$safe_class'";
 }
 
 if ($add_status !== 'All' && !empty($add_status)) {
@@ -62,10 +61,10 @@ if ($add_status !== 'All' && !empty($add_status)) {
 
 if (!empty($search_text)) {
     $safe_search = mysqli_real_escape_string($con, $search_text);
-    $whereConditions[] = "(s.scl_name LIKE '%$safe_search%' OR s.scl_reg_no LIKE '%$safe_search%' OR s.scl_phone_no LIKE '%$safe_search%' OR s.father_phone_no LIKE '%$safe_search%')";
+    $whereConditions[] = "(b.scl_name LIKE '%$safe_search%' OR b.scl_reg_no LIKE '%$safe_search%' OR b.scl_roll_no LIKE '%$safe_search%' OR b.scl_phone_no LIKE '%$safe_search%' OR b.father_phone_no LIKE '%$safe_search%')";
 }
 
-$whereSql = implode(' AND ', $whereConditions);
+$whereSQL = implode(' AND ', $whereConditions);
 // $students_sql = "
 //     SELECT s.*, f.monthly_fee
 //     FROM rrsv_student_registration AS s
@@ -286,13 +285,25 @@ $pdf->SetFont('helvetica', '', 7);
 
 $filterText = "Session: $scl_session | Class: $scl_class | Date: $fromDate to $endDate" . ($date_filter_mode === 'paid_only' ? ' (Paid in Range)' : '') . " | Due: " . $months[$upToMonth] . " | Generated: " . date('d-m-Y H:i');
 
+$logoPath = realpath(__DIR__ . '/../../libray/images/logo.jpeg');
+$logoCellHtml = ($logoPath && file_exists($logoPath))
+    ? '<img src="' . str_replace('\\', '/', $logoPath) . '" width="50" height="50" />'
+    : '';
+
 $html = '
-<div style="text-align: center; border-bottom: 1px solid #1e3a8a; padding-bottom: 4px; margin-bottom: 6px;">
-    <h2 style="margin: 0; font-size: 13px; font-weight: bold; color: #1e3c72; text-transform: uppercase;">RASULPUR RAMKRISHNA SARADA VIDYAPITH</h2>
-    <p style="margin: 1px 0; font-size: 7.5px; color: #333;">Reg. No.: SO196094 | U-DISE Code: 19251610302 | ESTD: 2012 | Baidyadanga, Rasulpur, Memari, Purba Bardhaman</p>
-    <h3 style="margin: 3px 0 0 0; font-size: 10px; color: #0284c7; font-weight: bold;">STUDENT FEE MASTER LEDGER &amp; MONEY REPORT</h3>
-    <p style="margin: 1px 0; font-size: 7px; color: #555;">' . htmlspecialchars($filterText) . '</p>
-</div>
+<table cellpadding="2" cellspacing="0" style="width: 100%; border-bottom: 1px solid #1e3a8a; margin-bottom: 6px;">
+    <tr>
+        <td width="10%" align="left" valign="middle">' . $logoCellHtml . '</td>
+        <td width="80%" align="center" valign="middle">
+            <h2 style="margin: 0; font-size: 13px; font-weight: bold; color: #1e3c72; text-transform: uppercase;">RASULPUR RAMKRISHNA SARADA VIDYAPITH</h2>
+            <p style="margin: 1px 0; font-size: 7.5px; color: #333;">Reg. No.: SO196094 | U-DISE Code: 19251610302 | ESTD: 2012 | Baidyadanga, Rasulpur, Memari, Purba Bardhaman</p>
+            <h3 style="margin: 3px 0 0 0; font-size: 10px; color: #0284c7; font-weight: bold;">STUDENT FEE MASTER LEDGER &amp; MONEY REPORT</h3>
+            <p style="margin: 1px 0; font-size: 7px; color: #555;">' . htmlspecialchars($filterText) . '</p>
+        </td>
+        <td width="10%">&nbsp;</td>
+    </tr>
+</table>
+<br>
 
 <!-- Summary Cards Bar -->
 <table cellpadding="3" cellspacing="2" style="width: 100%; margin-bottom: 5px; font-size: 7.5px; text-align: center;">

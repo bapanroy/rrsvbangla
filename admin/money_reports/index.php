@@ -1130,7 +1130,7 @@ include_once __DIR__ . '/../../include/header.php';
                         </div>
 
                         <!-- Point 5: Auto-generated End of Month Due Benchmark Dropdown -->
-                        <div class="col-lg-2 col-md-4 col-sm-6 col-12 mb-3 d-none">
+                        <div class="col-lg-2 col-md-4 col-sm-6 col-12 mb-3 ">
                             <div class="form-group mb-0">
                                 <label><i class="fa fa-hourglass-half text-primary"></i> Due Up To Month</label>
                                 <select name="upToMonth" class="form-control" onchange="document.getElementById('filterForm').submit()">
@@ -1157,7 +1157,7 @@ include_once __DIR__ . '/../../include/header.php';
                                 <label><i class="fa fa-calendar-check-o text-primary"></i> To Date</label>
                                 <div class="input-group">
                                     <input type="date" name="endDate" id="endDateInput" class="form-control" value="<?= htmlspecialchars($endDate) ?>" onchange="onDateInputChange()">
-                                    <div class="input-group-append d-none">
+                                    <div class="input-group-append ">
                                         <button type="submit" class="btn btn-primary" title="Apply Date Filter"><i class="fa fa-filter"></i></button>
                                     </div>
                                 </div>
@@ -1183,7 +1183,7 @@ include_once __DIR__ . '/../../include/header.php';
                         </div>
 
                         <!-- Quick Date Preset Buttons -->
-                        <div class="col-lg-4 col-md-7 col-12 mb-lg-0 mb-3 d-none">
+                        <div class="col-lg-4 col-md-7 col-12 mb-lg-0 mb-3 ">
                             <div class="form-group mb-0">
                                 <label><i class="fa fa-clock-o text-primary"></i> Quick Date Range</label>
                                 <div class="btn-group d-flex w-100" role="group">
@@ -1196,17 +1196,17 @@ include_once __DIR__ . '/../../include/header.php';
                         </div>
 
                         <!-- Point 11: Day-Wise Save Snapshot & Print Options -->
-                        <div class="col-lg-4 col-md-12 col-12 text-lg-right text-left d-none">
+                        <div class="col-lg-4 col-md-12 col-12 text-lg-right text-left ">
                             <div class="form-group mb-0">
-                                <label class="d-none d-lg-block" style="color: transparent;">Actions</label>
+                                <label class=" d-lg-block" style="color: transparent;">Actions</label>
                                 <div class="btn-group" role="group">
-                                    <button type="button" class="btn btn-success btn-sm font-weight-bold d-none" onclick="saveDaySnapshot()" title="Save today's collection snapshot into database">
+                                    <button type="button" class="btn btn-success btn-sm font-weight-bold " onclick="saveDaySnapshot()" title="Save today's collection snapshot into database">
                                         <i class="fa fa-save"></i> Save Day Report
                                     </button>
-                                    <button type="button" class="btn btn-info btn-sm font-weight-bold text-white d-none" onclick="openSnapshotsModal()" title="View previously saved daily snapshots">
+                                    <button type="button" class="btn btn-info btn-sm font-weight-bold text-white " onclick="openSnapshotsModal()" title="View previously saved daily snapshots">
                                         <i class="fa fa-history"></i> Saved Reports
                                     </button>
-                                    <button type="button" class="btn btn-danger btn-sm font-weight-bold text-white d-none" onclick="downloadMoneyReportPDF()" title="Download PDF of Money Report">
+                                    <button type="button" class="btn btn-danger btn-sm font-weight-bold text-white " onclick="downloadMoneyReportPDF()" title="Download PDF of Money Report">
                                         <i class="fa fa-file-pdf-o"></i> PDF
                                     </button>
                                     <button type="button" class="btn btn-warning btn-sm font-weight-bold text-dark" onclick="printMoneyReport()" title="Print complete report">
@@ -1242,8 +1242,8 @@ include_once __DIR__ . '/../../include/header.php';
                     <div class="btn-group btn-group-sm">
                         <span style="font-weight: 600; margin-right: 8px; line-height: 30px; font-size: 12px; color: #475569;"><i class="fa fa-sliders text-primary"></i> Quick Views:</span>
                         <button type="button" class="btn btn-outline-primary btn-sm" onclick="applyColPreset('all')"><i class="fa fa-check-square-o text-success"></i> Show All</button>
-                        <button type="button" class="btn btn-outline-primary btn-sm d-none" onclick="applyColPreset('dues')"><i class="fa fa-money text-info"></i> Dues &amp; Payments Only</button>
-                        <button type="button" class="btn btn-outline-primary btn-sm d-none" onclick="applyColPreset('breakdown')"><i class="fa fa-list text-purple"></i> Detailed Fee Items</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm " onclick="applyColPreset('dues')"><i class="fa fa-money text-info"></i> Dues &amp; Payments Only</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm " onclick="applyColPreset('breakdown')"><i class="fa fa-list text-purple"></i> Detailed Fee Items</button>
                         <button type="button" class="btn btn-outline-danger btn-sm" onclick="applyColPreset('hide_all')"><i class="fa fa-square-o text-danger"></i> Hide All</button>
                         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetColDefaults()"><i class="fa fa-refresh"></i> Reset Default</button>
                     </div>
@@ -1303,7 +1303,7 @@ include_once __DIR__ . '/../../include/header.php';
                     </h3>
                     <span class="badge bg-blue" id="tableCountBadge"><?= count($reportRows) ?> Students <?= ($date_filter_mode === 'paid_only') ? 'Paid in Range' : 'Found' ?></span>
                     <div class="btn-group btn-group-xs" role="group">
-                        <button type="button" class="d-none btn btn-xs <?= ($date_filter_mode === 'paid_only') ? 'btn-primary font-weight-bold text-white' : 'btn-default' ?>" onclick="setDateFilterMode('paid_only')" title="Show only students who made payments in selected date range">
+                        <button type="button" class=" btn btn-xs <?= ($date_filter_mode === 'paid_only') ? 'btn-primary font-weight-bold text-white' : 'btn-default' ?>" onclick="setDateFilterMode('paid_only')" title="Show only students who made payments in selected date range">
                             <i class="fa fa-filter"></i> Paid in Range (<?= $count_range_students ?>)
                         </button>
                         <button type="button" class="btn btn-xs <?= ($date_filter_mode === 'all') ? 'btn-primary font-weight-bold text-white' : 'btn-default' ?>" onclick="setDateFilterMode('all')" title="Show all registered students in session">
@@ -1312,9 +1312,9 @@ include_once __DIR__ . '/../../include/header.php';
                     </div>
                 </div>
                 <div class="box-tools" style="display: flex; gap: 6px; align-items: center;">
-                    <button type="button" class="btn btn-danger btn-xs font-weight-bold d-none" onclick="downloadMoneyReportPDF()" title="Download PDF of Money Report"><i class="fa fa-file-pdf-o"></i> Download PDF</button>
+                    <button type="button" class="btn btn-danger btn-xs font-weight-bold " onclick="downloadMoneyReportPDF()" title="Download PDF of Money Report"><i class="fa fa-file-pdf-o"></i> Download PDF</button>
                     <button type="button" class="btn btn-warning btn-xs font-weight-bold text-dark" onclick="printMoneyReport()" title="Print Money Report Ledger"><i class="fa fa-print"></i> Print Report</button>
-                    <button type="button" class="btn btn-success btn-xs font-weight-bold d-none" onclick="exportToCSV()" title="Export CSV Spreadsheet"><i class="fa fa-file-excel-o"></i> Export CSV</button>
+                    <button type="button" class="btn btn-success btn-xs font-weight-bold " onclick="exportToCSV()" title="Export CSV Spreadsheet"><i class="fa fa-file-excel-o"></i> Export CSV</button>
                 </div>
             </div>
             <div class="box-body" style="padding: 0;">
@@ -1363,7 +1363,7 @@ include_once __DIR__ . '/../../include/header.php';
                                 <!-- POINT 7: End of year due -->
                                 <th class="col-item tbl-col-29">Year-End Due</th>
                                 <!-- POINT 5 & 10: Guardian Send & Statement Print -->
-                                <th class="col-item tbl-col-30 text-center d-none" style="min-width: 170px;">Actions</th>
+                                <th class="col-item tbl-col-30 text-center" style="min-width: 170px;">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1440,7 +1440,7 @@ include_once __DIR__ . '/../../include/header.php';
                                             <?php endif; ?>
                                         </td>
                                         <!-- POINT 5 & 10: Guardian Notice & Statement Print -->
-                                        <td class="col-item tbl-col-30 text-center d-none">
+                                        <td class="col-item tbl-col-30 text-center">
                                             <!-- WhatsApp Send (Point 5) -->
                                             <?php if (!empty($row['clean_phone'])): ?>
                                                 <?php
@@ -1898,15 +1898,22 @@ include_once __DIR__ . '/../../include/header.php';
             var html = '<div id="printableStatementArea" style="font-family: inherit;">';
 
             // School Letterhead Header
-            html += '<div style="text-align: center; border-bottom: 2px solid #2563eb; padding-bottom: 14px; margin-bottom: 18px;">';
-            html += '  <h3 style="margin: 0; font-size: 19px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.5px;">RASULPUR RAMKRISHNA SARADA VIDYAPITH</h3>';
-            html += '  <p style="margin: 3px 0; font-size: 11.5px; color: #475569;">Reg. No.: SO196094 | U-DISE Code: 19251610302 | ESTD: 2012</p>';
-            html += '  <p style="margin: 0; font-size: 11px; color: #64748b;">Baidyadanga, Rasulpur, Memari, Purba Bardhaman, Pin - 713151</p>';
-            html += '  <div style="margin-top: 10px;">';
-            html += '    <span style="display: inline-block; padding: 4px 16px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 20px; font-weight: 700; font-size: 12px; letter-spacing: 0.3px;">';
-            html += '      <i class="fa fa-file-text-o"></i> FEE STATEMENT (' + periodLabel.toUpperCase() + ')';
-            html += '    </span>';
+            var schoolLogoUrl = window.location.origin + '<?= BASE_URL ?>libray/images/logo.jpeg';
+            html += '<div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #2563eb; padding-bottom: 14px; margin-bottom: 18px;">';
+            html += '  <div style="width: 72px; flex-shrink: 0; text-align: left;">';
+            html += '    <img src="' + schoolLogoUrl + '" alt="RRSV Logo" style="width: 64px; height: 64px; object-fit: contain; border-radius: 50%;" />';
             html += '  </div>';
+            html += '  <div style="flex: 1; text-align: center;">';
+            html += '    <h3 style="margin: 0; font-size: 19px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.5px;">RASULPUR RAMKRISHNA SARADA VIDYAPITH</h3>';
+            html += '    <p style="margin: 3px 0; font-size: 11.5px; color: #475569;">Reg. No.: SO196094 | U-DISE Code: 19251610302 | ESTD: 2012</p>';
+            html += '    <p style="margin: 0; font-size: 11px; color: #64748b;">Baidyadanga, Rasulpur, Memari, Purba Bardhaman, Pin - 713151</p>';
+            html += '    <div style="margin-top: 10px;">';
+            html += '      <span style="display: inline-block; padding: 4px 16px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 20px; font-weight: 700; font-size: 12px; letter-spacing: 0.3px;">';
+            html += '        <i class="fa fa-file-text-o"></i> FEE STATEMENT (' + periodLabel.toUpperCase() + ')';
+            html += '      </span>';
+            html += '    </div>';
+            html += '  </div>';
+            html += '  <div style="width: 72px; flex-shrink: 0;"></div>';
             html += '</div>';
 
             // Student Information Grid (Modern CSS Grid with 4 columns on desktop, responsive)
@@ -2202,10 +2209,15 @@ include_once __DIR__ . '/../../include/header.php';
             printWin.document.write('</style></head><body>');
 
             // Header
-            printWin.document.write('<div class="header">');
+            var schoolLogoUrl = window.location.origin + '<?= BASE_URL ?>libray/images/logo.jpeg';
+            printWin.document.write('<div class="header" style="display:flex;align-items:center;justify-content:space-between;">');
+            printWin.document.write('<div style="width:68px;flex-shrink:0;text-align:left;"><img src="' + schoolLogoUrl + '" alt="RRSV Logo" style="width:60px;height:60px;object-fit:contain;border-radius:50%;" /></div>');
+            printWin.document.write('<div style="flex:1;text-align:center;">');
             printWin.document.write('<h2>RASULPUR RAMKRISHNA SARADA VIDYAPITH</h2>');
             printWin.document.write('<p>Reg. No.: SO196094 | U-DISE Code: 19251610302 | ESTD: 2012 | Baidyadanga, Rasulpur, Memari, Purba Bardhaman</p>');
             printWin.document.write('<h3 style="margin: 4px 0 0 0; font-size: 13px; color: #0284c7;">STUDENT FEE MASTER LEDGER & MONEY REPORT</h3>');
+            printWin.document.write('</div>');
+            printWin.document.write('<div style="width:68px;flex-shrink:0;"></div>');
             printWin.document.write('</div>');
 
             // Metadata bar
