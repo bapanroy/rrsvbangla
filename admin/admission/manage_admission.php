@@ -128,7 +128,7 @@ if ($id > 0) {
 
         if (mysqli_affected_rows($myDB) >= 1) {
             echo '<script language="javascript" type="text/javascript">';
-            echo 'window.location.href="manage_admission.php?retcode=4;';
+            echo 'window.location.href="manage_admission.php?retcode=4";';
             echo '</script>';
         }
     }
@@ -268,12 +268,7 @@ if ($id > 0) {
                     //$sql="select a.*,b.class_name from rrsv_admission as a,class as b where a.scl_class=b.id ";
                     
                     if ($txtsearch != "") {
-                        $sql .= " and (scl_name LIKE '%$txtsearch%')";
-
-                    }
-                    if ($txtsearch != "") {
-                        $sql .= " or (scl_reg_no ='" . $txtsearch . "' )";
-
+                        $sql .= " and (scl_name LIKE '%$txtsearch%' or scl_reg_no = '$txtsearch')";
                     }
                     if ($scl_session != "") {
                         $sql .= " and (scl_session='" . $scl_session . "')";

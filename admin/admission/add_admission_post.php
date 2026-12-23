@@ -1,11 +1,21 @@
 <?php
-ob_clean();
+if (ob_get_level() > 0) {
+	ob_clean();
+}
 header('Content-Type: application/json');
 error_reporting(0);
 ini_set('display_errors', 0);
 include('../../include/dbcon.php');
 
 $response = ['status' => 'error', 'type' => 'admission', 'message' => 'Invalid or Student admitted.'];
+
+// Reject non-POST requests (prevents bots/crawlers from inserting blank rows like --545)
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || empty($_POST)) {
+	http_response_code(405);
+	$response['message'] = 'Invalid request method.';
+	echo json_encode($response);
+	exit;
+}
 
 function getPost($key, $db, $default = '')
 {
@@ -31,7 +41,7 @@ function uploadFile($fileKey, $uploadDir)
 $id = isset($_POST['id']) ? (int) $_POST['id'] : 0;
 $student = [];
 if ($id > 0) {
-	$stmt = $myDB->prepare("SELECT * FROM rrsv_student_registration WHERE id='$id' LIMIT 1");
+	$stmt = $myDB->prepare("SELECT * FROM rrsv_student_registration WHERE id = ? LIMIT 1");
 	$stmt->bind_param("i", $id);
 	$stmt->execute();
 	$result = $stmt->get_result();
@@ -110,6 +120,32 @@ foreach ($fields as $f)
 
 // Capitalize name
 $data['scl_name'] = strtoupper($data['scl_name']);
+
+// Validate required fields to block empty/spam submissions (e.g. --545, -A-510)
+$cleanPhone = preg_replace('/[^0-9]/', '', $data['scl_phone_no']);
+if (
+	$data['scl_name'] === '' ||
+	!preg_match('/^\d{4}$/', $data['scl_session']) ||
+	$data['scl_class'] === '' ||
+	$data['scl_section'] === '' ||
+	strlen($cleanPhone) < 10 ||
+	strlen($cleanPhone) > 15
+) {
+	http_response_code(422);
+	$response['message'] = 'Please fill all required fields (Name, valid Session, Class, Section, and 10-digit Phone No).';
+	echo json_encode($response);
+	exit;
+}
+
+// Verify selected class and section exist in master tables
+$clsCheck = mysqli_query($myDB, "SELECT id FROM rrsv_class WHERE class_name = '{$data['scl_class']}' LIMIT 1");
+$secCheck = mysqli_query($myDB, "SELECT id FROM rrsv_section WHERE section_name = '{$data['scl_section']}' LIMIT 1");
+if (!$clsCheck || mysqli_num_rows($clsCheck) === 0 || !$secCheck || mysqli_num_rows($secCheck) === 0) {
+	http_response_code(422);
+	$response['message'] = 'Invalid class or section selected.';
+	echo json_encode($response);
+	exit;
+}
 
 // Upload files
 $uploads = [
@@ -191,7 +227,12 @@ $vals = "'" . implode("','", array_map([$myDB, 'real_escape_string'], array_valu
 
 // Insert into rrsv_admission
 $sqlAd = "INSERT INTO rrsv_admission ($cols) VALUES ($vals)";
-$myDB->query($sqlAd);
+if (!$myDB->query($sqlAd)) {
+	http_response_code(500);
+	$response['message'] = 'Failed to save admission record.';
+	echo json_encode($response);
+	exit;
+}
 
 // Update rrsv_inquery
 
