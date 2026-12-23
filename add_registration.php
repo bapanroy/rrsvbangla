@@ -6,14 +6,61 @@ include('include/dbcon.php');
 
 $id = 0;
 $status = "";
-$rows = 0;
+$image = "";
+$gender = "";
+$designation = "";
+$aadhar_image = "";
+$host_name = $_SERVER['HTTP_HOST'] ?? '';
+$default_rows = [
+    'id' => '',
+    'scl_reg_no' => '',
+    'add_status' => '',
+    'scl_date' => '',
+    'scl_session' => '',
+    'scl_class' => '',
+    'scl_section' => '',
+    'scl_roll_no' => '',
+    'scl_name' => '',
+    'scl_dob' => '',
+    'dise_code' => '',
+    'scl_aadhar' => '',
+    'scl_phone_no' => '',
+    'alt_phone' => '',
+    'scl_father_name' => '',
+    'scl_mother_name' => '',
+    'scl_gender' => '',
+    'scl_religion' => '',
+    'scl_bpl' => '',
+    'scl_language' => '',
+    'scl_email' => '',
+    'scl_disa' => '',
+    'scl_ide' => '',
+    'nationality' => '',
+    'religion' => '',
+    'scl_address' => '',
+    'scl_pos' => '',
+    'scl_pol' => '',
+    'scl_block' => '',
+    'scl_mu' => '',
+    'scl_location' => '',
+    'scl_dist' => '',
+    'scl_state' => '',
+    'scl_pin' => '',
+    'bank_ac_no' => '',
+    'branch_name' => '',
+    'bank_ifsc_code' => '',
+];
+$rows = $default_rows;
 $res = 0;
-if (isset($_GET['id'])) {
-    $id = $_GET['id'];
+if (isset($_GET['id']) && is_numeric($_GET['id'])) {
+    $id = (int) $_GET['id'];
     $sql = "select * from  rrsv_student_registration where id=$id";
     // $sql="select a.*,b.class_name,c.section_name from student_registration as a,class as b,section as c where a.scl_class=b.id and a.scl_section=c.id and a.id=$id";
     $res = mysqli_query($myDB, $sql);
-    $rows = mysqli_fetch_array($res, MYSQLI_ASSOC);
+    $fetched = $res ? mysqli_fetch_array($res, MYSQLI_ASSOC) : null;
+    if (is_array($fetched)) {
+        $rows = array_merge($default_rows, $fetched);
+    }
 }
 $txtsearch = 0;
 if (isset($_POST['txtsearch'])) {
